@@ -1,4 +1,5 @@
 import { User } from "../models/user.models.js";
+import { Property } from "../models/property.models.js";
 import { ROLES, VERIFICATION } from "../constants.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
@@ -20,6 +21,13 @@ const reviewBroker = asyncHandler(async (req, res) => {
   if (!broker) throw new ApiError(404, "Broker not found");
   if (![VERIFICATION.VERIFIED, VERIFICATION.REJECTED].includes(status)) throw new ApiError(400, "Invalid status");
   if (status === VERIFICATION.VERIFIED && !broker.docId) throw new ApiError(400, "No document submitted yet");
+  if (status === VERIFICATION.REJECTED) {
+    await Property.deleteMany({ broker: broker._id });
+    const deletion = await broker.deleteOne();
+    if (!deletion.deletedCount) throw new ApiError(404, "Broker not found");
+    notifyChange();
+    return res.json(new ApiResponse(200, { id: broker._id, deleted: true }, "Broker rejected and account and properties deleted"));
+  }
   broker.ver = status;
   broker.verNote = note || "";
   await broker.save();

@@ -24,7 +24,7 @@ export default function Layout() {
   }, [user?._id, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <>
+    <div className="app-shell">
       <header className={isWelcome ? "site-header site-header-welcome" : "site-header"}>
         <Link className="brand" to="/"><span className="brand-mark">f</span><span>flatora<span className="brand-period">.</span></span></Link>
         {user ? (
@@ -40,7 +40,14 @@ export default function Layout() {
         )}
       </header>
       <main className={isWelcome ? "app-main welcome-main" : "app-main"}><Outlet /></main>
+      <footer className="app-footer">
+        <div className="footer-inner">
+          <Link className="brand footer-brand" to="/"><span className="brand-mark">f</span><span>flatora<span className="brand-period">.</span></span></Link>
+          <p>Find your feeling of home.</p>
+          <span className="footer-copy">© {new Date().getFullYear()} Flatora. Made for finding a place to belong.</span>
+        </div>
+      </footer>
       {toast && <div className="toast" role="status">{toast}</div>}
-    </>
+    </div>
   );
 }

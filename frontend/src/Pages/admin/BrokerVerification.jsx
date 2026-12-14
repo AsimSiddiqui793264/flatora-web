@@ -10,7 +10,12 @@ export default function BrokerVerification() {
   const brokers = useSelector((s) => s.market.brokers);
   const notes = useRef({});
 
-  const review = (b, status) => run(() => api.patch(`/admin/brokers/${b._id}`, { status, note: notes.current[b._id]?.value || "" }), `Broker ${status.toLowerCase()}`);
+  const review = (b, status) => {
+    const successMessage = status === "Rejected"
+      ? "Broker rejected. Account and listings deleted; booking history kept."
+      : "Broker approved.";
+    return run(() => api.patch(`/admin/brokers/${b._id}`, { status, note: notes.current[b._id]?.value || "" }), successMessage);
+  };
   const viewDocument = async (b) => {
     try { window.open((await api.get(`/admin/brokers/${b._id}/document`)).url, "_blank", "noopener"); }
     catch (err) { dispatch(showToast(err.message)); }
@@ -25,9 +30,15 @@ export default function BrokerVerification() {
           {b.agency} · {b.phone} · {b.email}<br />{b.addr} · {b.years} years<br />
           Document type: {b.docKind || "none submitted"}<br />
           {b.hasDoc && <button className="o" onClick={() => viewDocument(b)}>View document</button>}
-          <input ref={(el) => (notes.current[b._id] = el)} placeholder="Note for the broker (optional)" defaultValue={b.verNote} style={{ marginTop: 8 }} />
-          <button onClick={() => review(b, "Verified")}>Approve</button>
-          <button className="o" onClick={() => review(b, "Rejected")}>Reject</button>
+          {b.ver === "Verified" ? (
+            <p className="tag approval-status">Approved</p>
+          ) : (
+            <>
+              <input ref={(el) => (notes.current[b._id] = el)} placeholder="Note for the broker (optional)" defaultValue={b.verNote} style={{ marginTop: 8 }} />
+              <button onClick={() => review(b, "Verified")}>Approve</button>
+              <button className="danger-button" onClick={() => review(b, "Rejected")}>Reject &amp; delete</button>
+            </>
+          )}
         </div>
       ))}
       {!brokers.length && <p className="m">No brokers yet.</p>}
